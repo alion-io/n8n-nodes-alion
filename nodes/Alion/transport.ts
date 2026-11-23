@@ -3,12 +3,13 @@ import {
 	NodeOperationError,
 	type IDataObject,
 	type IExecuteFunctions,
+	type IHookFunctions,
 	type IHttpRequestOptions,
 	type JsonObject,
 } from 'n8n-workflow';
 
 export const BASE_URL = 'https://alion.io';
-const VERSION = '0.1.1';
+export const VERSION = '0.2.0';
 
 /**
  * Calls one Alion tool: a stateless JSON-RPC tools/call on the MCP endpoint. Without credentials the free open
@@ -88,4 +89,36 @@ export function identify(value: string, allowName = true): IDataObject {
 	if (/^https?:\/\//i.test(v)) return { url: v };
 	if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v)) return { domain: v.toLowerCase() };
 	return allowName ? { name: v } : { url: v };
+}
+
+/**
+ * Calls one route of Alion's REST API (/api/<route>) with the API key: the webhook subscriptions of the trigger. The answer's
+ * envelope ({success, response} or {success: false, error}) is unwrapped.
+ */
+export async function callApi(
+	this: IExecuteFunctions | IHookFunctions,
+	route: string,
+	body: IDataObject,
+): Promise<IDataObject> {
+	const options: IHttpRequestOptions = {
+		method: 'POST',
+		url: `${BASE_URL}/api/${route}`,
+		headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'User-Agent': `n8n-nodes-alion/${VERSION}` },
+		body: clean(body),
+		json: true,
+		ignoreHttpStatusErrors: true,
+	};
+	let response: IDataObject;
+	try {
+		response = (await this.helpers.httpRequestWithAuthentication.call(this, 'alionApi', options)) as IDataObject;
+	} catch (error) {
+		throw new NodeApiError(this.getNode(), error as JsonObject);
+	}
+	if (response?.success === true) return (response.response ?? {}) as IDataObject;
+	const err = (response?.error ?? {}) as IDataObject;
+	const data = (err.error_data ?? {}) as IDataObject;
+	const first = Array.isArray(data) ? (Object.values((data as IDataObject[])[0] ?? {})[0] as string | undefined) : undefined;
+	throw new NodeOperationError(this.getNode(), String(data.message ?? first ?? err.error_msg ?? `Alion refused ${route}`), {
+		description: `Alion error ${String(err.error_code ?? '')} on ${route}`,
+	});
 }

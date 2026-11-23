@@ -77,3 +77,22 @@ test('a paid operation without a key: a clear message, or an error item with con
 	const [out] = await run({ resource: 'company', operation: 'get', company: 'stripe.com', simplify: true }, { continueOnFail: true });
 	assert.match(out[0].json.error, /paid/i);
 });
+
+test('people search without a key: cards with person_id', async () => {
+	const [out] = await run({ resource: 'person', operation: 'search', returnAll: false, limit: 3, filters: { role: 'Backend', technology: 'Python' } });
+	assert.ok(out.length > 0 && out.length <= 3);
+	assert.ok(out.every((r) => /^p_[0-9a-f]{16}$/.test(r.json.person_id) && r.json.person));
+});
+
+test('people for a vacancy text', async () => {
+	const [out] = await run({ resource: 'person', operation: 'match', returnAll: false, limit: 2, jobId: 0, filters: {},
+		vacancy: 'Senior Backend Engineer\n5+ years of Python and PostgreSQL, Kubernetes. Fully remote.' });
+	assert.ok(out.length > 0 && out.length <= 2);
+});
+
+test('job orders need a key: a clear message', async () => {
+	await assert.rejects(run({ resource: 'jobOrder', operation: 'list', orderStatus: 'live', returnAll: false, limit: 5 }), (e) => {
+		assert.match(e.description || '', /API key/);
+		return true;
+	});
+});

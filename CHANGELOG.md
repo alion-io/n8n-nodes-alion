@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0
+
+- Alion Trigger: starts a workflow on Alion's webhook events (candidate replied, consented, consent revoked, erased; shortlist candidate added; order new matches; role became hard; window opened). Subscribes and unsubscribes itself through Alion's REST hooks and checks every request's X-Alion-Signature.
+- Person: Search, Match to Vacancy (its own text, an Alion job ID or fields), Get - free without a key within the daily limits.
+- Job Order: Get Many, Get Shortlist, Add Person, Move Person - with an API key, for the vacancies your account posted on Alion.
+
 ## 0.1.1
 
 - Published from GitHub Actions with an npm provenance statement (required for n8n verification). No change in behaviour.

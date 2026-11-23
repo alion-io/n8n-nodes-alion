@@ -1,7 +1,7 @@
 {
 	"name": "@alion-io/n8n-nodes-alion",
-	"version": "0.1.1",
-	"description": "n8n node for Alion: companies, startups, investors, job postings and pay statistics in your workflows and AI agents. Free without a key for compact searches.",
+	"version": "0.2.0",
+	"description": "n8n nodes for Alion: companies, startups, investors, job postings, pay statistics, people and job orders in your workflows and AI agents, and a trigger for Alion events. Free without a key for compact searches.",
 	"license": "MIT",
 	"homepage": "https://github.com/alion-io/n8n-nodes-alion#readme",
 	"keywords": [
@@ -35,7 +35,7 @@
 		"release": "n8n-node release",
 		"prepublishOnly": "n8n-node prerelease",
 		"generate": "node scripts/generate.mjs",
-		"test": "node --test test/live.test.mjs"
+		"test": "node --test test/live.test.mjs test/trigger.test.mjs"
 	},
 	"files": [
 		"dist"
@@ -47,7 +47,8 @@
 			"dist/credentials/AlionApi.credentials.js"
 		],
 		"nodes": [
-			"dist/nodes/Alion/Alion.node.js"
+			"dist/nodes/Alion/Alion.node.js",
+			"dist/nodes/AlionTrigger/AlionTrigger.node.js"
 		]
 	},
 	"devDependencies": {

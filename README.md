@@ -24,10 +24,34 @@ In n8n: **Settings → Community Nodes → Install**, enter `@alion-io/n8n-nodes
 | Investor | Search | Funds, accelerators and angels by stage, sector, geography and activity | Yes |
 | Investor | Get | One investor: portfolio, rounds, co-investors | Yes |
 | Market | Get Statistics | Demand, pay percentiles, top employers and technologies of a role in a country | Yes |
+| Person | Search | People by role, technologies, seniority, country, work mode, availability; each with a stable `person_id` | No |
+| Person | Match to Vacancy | The best people for a vacancy: paste its text, give an Alion job ID, or set the fields | No |
+| Person | Get | One open profile; contacts only where the person gave them to your account, never the email | No |
+| Job Order | Get Many | The vacancies your account posted on Alion, with how many people sit at each stage | Yes |
+| Job Order | Get Shortlist | The people of a job order: stage, source (applied or sourced), fit, application, contacts on a basis | Yes |
+| Job Order | Add Person | A person to the shortlist of a job order | Yes |
+| Job Order | Move Person | A person to another stage, or out of the shortlist | Yes |
 
 Searches return one item per row. Use **Return All** or **Limit** (Alion stops a search at 100 rows; narrow the filters to reach further). **Simplify** (on by default) returns the compact form of each row.
 
 The filters come from the tool schemas of the Alion server, so they always match what the API accepts.
+
+## Trigger
+
+**Alion Trigger** starts a workflow on Alion's events. Pick the events; when the workflow is activated the trigger subscribes its own address at Alion (it shows up on [alion.io/developers/webhooks](https://alion.io/developers/webhooks) marked n8n) and unsubscribes it when the workflow is deactivated. Every request is checked against the `X-Alion-Signature` with the secret Alion gave this trigger, and a forged one is refused.
+
+| Event | When |
+|---|---|
+| Candidate Replied | A person answered in a conversation you started in Alion Messages |
+| Candidate Consented | A person gave you their contacts: shared them in Messages, or applied to your vacancy |
+| Candidate Consent Revoked | A person stopped sharing their contacts: remove them |
+| Candidate Erased | A person your account was given asked to be forgotten: delete them |
+| Shortlist Candidate Added | A person joined the shortlist of one of your job orders |
+| Order New Matches | New people fit one of your live job orders (checked daily) |
+| Role Became Hard | Roles of a saved Recruiting selection became hard to fill |
+| Window Opened | A buying window opened at a company of your Leads list |
+
+The trigger needs the API key credential. Each item is the event's data with `event`, `event_id` and `created` on top; a test sent from the webhooks page arrives with `test: true`.
 
 ## Credentials
 
@@ -44,6 +68,8 @@ Calls with a key are paid from the account's credits. Prices are at [alion.io/de
 
 - **Weekly startup list to a sheet.** Schedule Trigger → Alion (Company: Search, Filters: Country `DE`, Startup, Funding Stage `seed`, Raised Since `90d`) → Google Sheets (Append).
 - **Check a lead before a call.** Webhook → Alion (Company: Resolve, Company `{{ $json.email.split('@')[1] }}`) → Alion (Company: Check) → Slack.
+- **Candidates to your ATS.** Alion Trigger (Shortlist Candidate Added) → HTTP Request or your ATS node (create the candidate, keyed by `person_id`) → Alion Trigger (Candidate Erased) in a second workflow deletes them again.
+- **Sourcing for a job order.** Schedule Trigger → Alion (Person: Match to Vacancy, the vacancy text) → Alion (Job Order: Add Person) for the ones you keep.
 - **Research agent.** AI Agent with the Alion node attached as a tool: "Find fintech startups in Poland that are hiring backend engineers and list their stacks."
 
 ## Compatibility
