@@ -83,8 +83,8 @@ function parseText(content: unknown): unknown {
 }
 
 /** How a company, investor or job was named by the user: an Alion id, a url, a domain or a name. */
-export function identify(value: string, allowName = true): IDataObject {
-	const v = value.trim();
+export function identify(value: unknown, allowName = true): IDataObject {
+	const v = String(value ?? '').trim();
 	if (/^\d+$/.test(v)) return { id: Number(v) };
 	if (/^https?:\/\//i.test(v)) return { url: v };
 	if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(v)) return { domain: v.toLowerCase() };

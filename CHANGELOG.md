@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- Fix: a field filled by an expression that gives a number (an ID from a previous node, e.g. Job: Get after Job: Search) failed with "value.trim is not a function". Every free-text field (company, target, job, investor, person) is now read as a string.
+
 ## 0.2.0
 
 - Alion Trigger: starts a workflow on Alion's webhook events (candidate replied, consented, consent revoked, erased; shortlist candidate added; order new matches; role became hard; window opened). Subscribes and unsubscribes itself through Alion's REST hooks and checks every request's X-Alion-Signature.

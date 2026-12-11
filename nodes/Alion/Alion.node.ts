@@ -576,6 +576,8 @@ export class Alion implements INodeType {
 
 function buildArgs(this: IExecuteFunctions, i: number, key: string): IDataObject {
 	const param = (name: string, fallback: unknown = undefined) => this.getNodeParameter(name, i, fallback);
+	// an expression may hand a number (an id from a previous node): read every free-text field as a string
+	const text = (name: string) => String(param(name, '') ?? '').trim();
 	const compact = () => ((param('simplify', true) as boolean) ? 'compact' : 'standard');
 	const sortOrder = () => ((param('sort', {}) as IDataObject).order as string | undefined);
 	switch (key) {
@@ -584,17 +586,17 @@ function buildArgs(this: IExecuteFunctions, i: number, key: string): IDataObject
 		case 'investor:search':
 			return { query: param('query', ''), ...(param('filters', {}) as IDataObject), sort: sortOrder(), detail: compact() };
 		case 'company:get':
-			return identify(param('company') as string);
+			return identify(text('company'));
 		case 'company:getSimilar':
-			return { company: (param('company') as string).trim(), limit: param('similarLimit', 10), ...(param('filters', {}) as IDataObject), detail: compact() };
+			return { company: text('company'), limit: param('similarLimit', 10), ...(param('filters', {}) as IDataObject), detail: compact() };
 		case 'company:resolve':
-			return { query: (param('company') as string).trim() };
+			return { query: text('company') };
 		case 'company:check':
-			return { target: (param('target') as string).trim() };
+			return { target: text('target') };
 		case 'job:get':
-			return { ...identify(param('job') as string, false), ...(param('jobOptions', {}) as IDataObject) };
+			return { ...identify(text('job'), false), ...(param('jobOptions', {}) as IDataObject) };
 		case 'investor:get':
-			return identify(param('investor') as string);
+			return identify(text('investor'));
 		case 'market:getStatistics':
 			return { role: param('role'), country: param('country', ''), ...(param('filters', {}) as IDataObject) };
 		case 'person:search':
@@ -602,17 +604,17 @@ function buildArgs(this: IExecuteFunctions, i: number, key: string): IDataObject
 		case 'person:match':
 			return { vacancy: param('vacancy', ''), job_id: (param('jobId', 0) as number) || undefined, ...(param('filters', {}) as IDataObject) };
 		case 'person:get':
-			return { person: (param('person') as string).trim() };
+			return { person: text('person') };
 		case 'jobOrder:list':
 			return { status: param('orderStatus', 'live') };
 		case 'jobOrder:getShortlist':
 			return { order_id: param('orderId'), ...(param('shortlistFilters', {}) as IDataObject) };
 		case 'jobOrder:addPerson':
-			return { order_id: param('orderId'), person: (param('orderPerson') as string).trim() };
+			return { order_id: param('orderId'), person: text('orderPerson') };
 		case 'jobOrder:movePerson':
 			return (param('remove', false) as boolean)
-				? { order_id: param('orderId'), person: (param('orderPerson') as string).trim(), remove: true }
-				: { order_id: param('orderId'), person: (param('orderPerson') as string).trim(), stage: param('stage') };
+				? { order_id: param('orderId'), person: text('orderPerson'), remove: true }
+				: { order_id: param('orderId'), person: text('orderPerson'), stage: param('stage') };
 		default:
 			return {};
 	}

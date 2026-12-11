@@ -1,6 +1,6 @@
 {
 	"name": "@alion-io/n8n-nodes-alion",
-	"version": "0.2.0",
+	"version": "0.2.1",
 	"description": "n8n nodes for Alion: companies, startups, investors, job postings, pay statistics, people and job orders in your workflows and AI agents, and a trigger for Alion events. Free without a key for compact searches.",
 	"license": "MIT",
 	"homepage": "https://github.com/alion-io/n8n-nodes-alion#readme",
