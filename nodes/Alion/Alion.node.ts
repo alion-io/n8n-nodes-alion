@@ -19,28 +19,32 @@ import {
 	searchJobsSort,
 	similarCompaniesFilters,
 } from './filters.generated';
-import { callTool, identify } from './transport';
+import { callApi, identify } from './transport';
 
 // resource:operation -> the Alion tool it calls
-const TOOL: Record<string, string> = {
-	'company:search': 'search_companies',
-	'company:get': 'get_company',
-	'company:getSimilar': 'similar_companies',
-	'company:resolve': 'resolve_company',
-	'company:check': 'check_counterparty',
-	'job:search': 'search_jobs',
-	'job:get': 'get_job',
-	'investor:search': 'search_investors',
-	'investor:get': 'get_investor',
-	'market:getStatistics': 'market_stats',
-	'person:search': 'search_people',
-	'person:match': 'match_people',
-	'person:get': 'get_person',
-	'jobOrder:list': 'list_orders',
-	'jobOrder:getShortlist': 'get_shortlist',
-	'jobOrder:addPerson': 'add_to_shortlist',
-	'jobOrder:movePerson': 'move_on_shortlist',
+// operation => the route of Alion's REST API (https://alion.io/developers/docs) that answers it
+const ROUTE: Record<string, string> = {
+	'company:search': 'company.search',
+	'company:get': 'company.profile',
+	'company:getSimilar': 'company.similar',
+	'company:resolve': 'company.resolve',
+	'company:check': 'company.check',
+	'job:search': 'job.search',
+	'job:get': 'job.get',
+	'investor:search': 'investor.search',
+	'investor:get': 'investor.get',
+	'market:getStatistics': 'market.stats',
+	'person:search': 'people.search',
+	'person:match': 'people.match',
+	'person:get': 'people.get',
+	'jobOrder:list': 'order.list',
+	'jobOrder:getShortlist': 'shortlist.get',
+	'jobOrder:addPerson': 'shortlist.add',
+	'jobOrder:movePerson': 'shortlist.stage',
 };
+
+// the routes that answer GET only
+const GET_ROUTES = ['job.get'];
 
 const PAGED = ['company:search', 'job:search', 'investor:search', 'person:search', 'person:match', 'jobOrder:list', 'jobOrder:getShortlist'];
 
@@ -140,19 +144,8 @@ export class Alion implements INodeType {
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'alionApi', required: true, displayOptions: { show: { authentication: ['apiKey'] } } }],
+		credentials: [{ name: 'alionApi', required: true }],
 		properties: [
-			{
-				displayName: 'Authentication',
-				name: 'authentication',
-				type: 'options',
-				options: [
-					{ name: 'None (Free Open Address)', value: 'none' },
-					{ name: 'API Key', value: 'apiKey' },
-				],
-				default: 'none',
-				description: 'Without a key: compact company and job searches, lookalikes, job postings and checks, free within a daily allowance. With a key: full profiles, investors and pay statistics.',
-			},
 			{
 				displayName: 'Resource',
 				name: 'resource',
@@ -247,47 +240,9 @@ export class Alion implements INodeType {
 				],
 				default: 'list',
 			},
-			{
-				displayName: 'This operation needs an Alion API key: set Authentication to API Key',
-				name: 'keyNoticeJobOrder',
-				type: 'notice',
-				default: '',
-				displayOptions: { show: { authentication: ['none'], resource: ['jobOrder'] } },
-			},
-			{
-				displayName: 'This operation needs an Alion API key: set Authentication to API Key',
-				name: 'keyNoticeCompany',
-				type: 'notice',
-				default: '',
-				displayOptions: { show: { authentication: ['none'], resource: ['company'], operation: ['get'] } },
-			},
-			{
-				displayName: 'This operation needs an Alion API key: set Authentication to API Key',
-				name: 'keyNoticeInvestor',
-				type: 'notice',
-				default: '',
-				displayOptions: { show: { authentication: ['none'], resource: ['investor'] } },
-			},
-			{
-				displayName: 'This operation needs an Alion API key: set Authentication to API Key',
-				name: 'keyNoticeMarket',
-				type: 'notice',
-				default: '',
-				displayOptions: { show: { authentication: ['none'], resource: ['market'] } },
-			},
-
 			// company
-			{
-				displayName: 'Query',
-				name: 'query',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. acme',
-				displayOptions: show('company', ['search']),
-				description: 'Name prefix ("Acme") or domain prefix ("acme."); leave empty to search by filters only',
-			},
 			...paging('company'),
-			filters('company', 'search', searchCompaniesFilters),
+			filters('company', 'search', [{ displayName: 'Query', name: 'query', type: 'string', default: '', placeholder: 'e.g. acme', description: 'Name prefix ("Acme") or domain prefix ("acme.")' }, ...searchCompaniesFilters]),
 			sortCollection('company', searchCompaniesSort),
 			{
 				displayName: 'Company',
@@ -303,6 +258,7 @@ export class Alion implements INodeType {
 				displayName: 'Limit',
 				name: 'similarLimit',
 				type: 'number',
+				required: true,
 				typeOptions: { minValue: 1, maxValue: 25 },
 				default: 10,
 				displayOptions: show('company', ['getSimilar']),
@@ -322,17 +278,8 @@ export class Alion implements INodeType {
 			simplify('company', ['search', 'get', 'getSimilar']),
 
 			// job
-			{
-				displayName: 'Query',
-				name: 'query',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. python backend kubernetes',
-				displayOptions: show('job', ['search']),
-				description: 'Words over titles and descriptions; leave empty to search by filters only',
-			},
 			...paging('job'),
-			filters('job', 'search', searchJobsFilters),
+			filters('job', 'search', [{ displayName: 'Query', name: 'query', type: 'string', default: '', placeholder: 'e.g. python backend kubernetes', description: 'Words over titles and descriptions' }, ...searchJobsFilters]),
 			sortCollection('job', searchJobsSort),
 			{
 				displayName: 'Job',
@@ -363,30 +310,13 @@ export class Alion implements INodeType {
 						default: 'text',
 						description: "The posting description as plain text or as the employer's HTML",
 					},
-					{
-						displayName: 'Max Characters',
-						name: 'max_chars',
-						type: 'number',
-						typeOptions: { minValue: 200, maxValue: 12000 },
-						default: 12000,
-						description: 'Cut the plain-text description to this many characters',
-					},
 				],
 			},
 			simplify('job', ['search']),
 
 			// investor
-			{
-				displayName: 'Query',
-				name: 'query',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. sequoia',
-				displayOptions: show('investor', ['search']),
-				description: "Words of the investor's name; leave empty to search by filters only",
-			},
 			...paging('investor'),
-			filters('investor', 'search', searchInvestorsFilters),
+			filters('investor', 'search', [{ displayName: 'Query', name: 'query', type: 'string', default: '', placeholder: 'e.g. sequoia', description: "Words of the investor's name" }, ...searchInvestorsFilters]),
 			sortCollection('investor', searchInvestorsSort),
 			{
 				displayName: 'Investor',
@@ -411,38 +341,16 @@ export class Alion implements INodeType {
 				displayOptions: show('market', ['getStatistics']),
 				description: 'A role or role family by name',
 			},
-			{
-				displayName: 'Country',
-				name: 'country',
-				type: 'string',
-				default: '',
-				placeholder: 'e.g. DE',
-				displayOptions: show('market', ['getStatistics']),
-				description: 'ISO 3166-1 alpha-2 code or country name; leave empty for the whole world',
-			},
-			filters('market', 'getStatistics', marketStatsFilters),
+			filters('market', 'getStatistics', [{ displayName: 'Country', name: 'country', type: 'string', default: '', placeholder: 'e.g. DE', description: 'ISO 3166-1 alpha-2 code or country name; leave out for the whole world' }, ...marketStatsFilters]),
 
 			// person
-			{
-				displayName: 'Vacancy Text',
-				name: 'vacancy',
-				type: 'string',
-				typeOptions: { rows: 6 },
-				default: '',
-				displayOptions: show('person', ['match']),
-				description: "The vacancy's own text (a job order, a posting from anywhere): its role, technologies, level, years and work mode are read from it. Leave empty to match an Alion job by ID, or by the filters only.",
-			},
-			{
-				displayName: 'Alion Job ID',
-				name: 'jobId',
-				type: 'number',
-				default: 0,
-				displayOptions: show('person', ['match']),
-				description: 'An Alion vacancy to match instead of a text (0: none)',
-			},
 			...paging('person', ['search', 'match']),
 			filters('person', 'search', peopleFilters),
-			filters('person', 'match', peopleFilters),
+			filters('person', 'match', [
+				{ displayName: 'Vacancy Text', name: 'vacancy', type: 'string', typeOptions: { rows: 6 }, default: '', description: "The vacancy's own text (a job order, a posting from anywhere): its role, technologies, level, years and work mode are read from it" },
+				{ displayName: 'Alion Job ID', name: 'job_id', type: 'number', default: 0, description: 'An Alion vacancy to match instead of a text' },
+				...peopleFilters,
+			]),
 			{
 				displayName: 'Person',
 				name: 'person',
@@ -459,6 +367,7 @@ export class Alion implements INodeType {
 				displayName: 'Status',
 				name: 'orderStatus',
 				type: 'options',
+				required: true,
 				options: [
 					{ name: 'All', value: 'all' },
 					{ name: 'Closed', value: 'closed' },
@@ -505,6 +414,7 @@ export class Alion implements INodeType {
 				displayName: 'Stage',
 				name: 'stage',
 				type: 'options',
+				required: true,
 				options: STAGES,
 				default: 'screening',
 				displayOptions: { show: { resource: ['jobOrder'], operation: ['movePerson'], remove: [false] } },
@@ -513,6 +423,7 @@ export class Alion implements INodeType {
 				displayName: 'Remove',
 				name: 'remove',
 				type: 'boolean',
+				required: true,
 				default: false,
 				displayOptions: show('jobOrder', ['movePerson']),
 				description: 'Whether to remove a person your account added instead of moving them (an application stays: move it to Rejected)',
@@ -529,7 +440,8 @@ export class Alion implements INodeType {
 				const resource = this.getNodeParameter('resource', i) as string;
 				const operation = this.getNodeParameter('operation', i) as string;
 				const key = `${resource}:${operation}`;
-				const tool = TOOL[key];
+				const route = (key === 'jobOrder:movePerson' && (this.getNodeParameter('remove', i, false) as boolean)) ? 'shortlist.remove' : ROUTE[key];
+				const method = GET_ROUTES.includes(route) ? 'GET' : 'POST';
 				const args = buildArgs.call(this, i, key);
 
 				if (PAGED.includes(key)) {
@@ -539,7 +451,7 @@ export class Alion implements INodeType {
 					let seen = 0;
 					for (;;) {
 						const want = Math.min(SERVER_PAGE, max - seen);
-						const page = await callTool.call(this, i, tool, { ...args, limit: want, ...(cursor ? { cursor } : {}) });
+						const page = await callApi.call(this, route, { ...args, limit: want, ...(cursor ? { cursor } : {}) }, i, method);
 						const rows = (page.items as IDataObject[]) ?? [];
 						for (const row of rows) {
 							out.push({ json: row, pairedItem: { item: i } });
@@ -551,7 +463,7 @@ export class Alion implements INodeType {
 					continue;
 				}
 
-				const result = await callTool.call(this, i, tool, args);
+				const result = await callApi.call(this, route, args, i, method);
 				if (key === 'company:getSimilar') {
 					for (const row of (result.items as IDataObject[]) ?? []) out.push({ json: row, pairedItem: { item: i } });
 					continue;
@@ -567,7 +479,8 @@ export class Alion implements INodeType {
 					out.push({ json: { error: (error as Error).message }, pairedItem: { item: i } });
 					continue;
 				}
-				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i });
+				// (an Alion refusal keeps its own description: what to do about a key, credits or a limit)
+				throw new NodeOperationError(this.getNode(), error as Error, { itemIndex: i, description: (error as NodeOperationError).description ?? undefined });
 			}
 		}
 		return [out];
@@ -584,7 +497,7 @@ function buildArgs(this: IExecuteFunctions, i: number, key: string): IDataObject
 		case 'company:search':
 		case 'job:search':
 		case 'investor:search':
-			return { query: param('query', ''), ...(param('filters', {}) as IDataObject), sort: sortOrder(), detail: compact() };
+			return { ...(param('filters', {}) as IDataObject), sort: sortOrder(), detail: compact() };
 		case 'company:get':
 			return identify(text('company'));
 		case 'company:getSimilar':
@@ -593,16 +506,20 @@ function buildArgs(this: IExecuteFunctions, i: number, key: string): IDataObject
 			return { query: text('company') };
 		case 'company:check':
 			return { target: text('target') };
-		case 'job:get':
+		case 'job:get': {
 			return { ...identify(text('job'), false), ...(param('jobOptions', {}) as IDataObject) };
+		}
 		case 'investor:get':
 			return identify(text('investor'));
 		case 'market:getStatistics':
-			return { role: param('role'), country: param('country', ''), ...(param('filters', {}) as IDataObject) };
+			return { role: param('role'), ...(param('filters', {}) as IDataObject) };
 		case 'person:search':
 			return { ...(param('filters', {}) as IDataObject) };
-		case 'person:match':
-			return { vacancy: param('vacancy', ''), job_id: (param('jobId', 0) as number) || undefined, ...(param('filters', {}) as IDataObject) };
+		case 'person:match': {
+			const f = { ...(param('filters', {}) as IDataObject) };
+			if (!f.job_id) delete f.job_id;
+			return f;
+		}
 		case 'person:get':
 			return { person: text('person') };
 		case 'jobOrder:list':
@@ -613,7 +530,7 @@ function buildArgs(this: IExecuteFunctions, i: number, key: string): IDataObject
 			return { order_id: param('orderId'), person: text('orderPerson') };
 		case 'jobOrder:movePerson':
 			return (param('remove', false) as boolean)
-				? { order_id: param('orderId'), person: text('orderPerson'), remove: true }
+				? { order_id: param('orderId'), person: text('orderPerson') }
 				: { order_id: param('orderId'), person: text('orderPerson'), stage: param('stage') };
 		default:
 			return {};

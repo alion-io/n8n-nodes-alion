@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- The operations now call Alion's REST API (`https://alion.io/api/...`): company.search, company.profile, company.similar, company.resolve, company.check, job.search, job.get, investor.search, investor.get, market.stats, people.search, people.match, people.get, order.list, shortlist.get, shortlist.add, shortlist.stage, shortlist.remove. Same arguments and answers as before.
+- An Alion API key is now required (the keyless open address was an MCP endpoint, and a verified n8n node may not use one). A free key gives a monthly free quota and daily free compact reads.
+- The optional fields moved into collections: Query into Filters (company, job and investor search), Country into Filters (market statistics), Vacancy Text and Alion Job ID into Filters (Match to Vacancy). The fields that stay on top are marked required.
+- Job: Get no longer has Max Characters (the REST route returns the full description).
+
 ## 0.2.1
 
 - Fix: a field filled by an expression that gives a number (an ID from a previous node, e.g. Job: Get after Job: Search) failed with "value.trim is not a function". Every free-text field (company, target, job, investor, person) is now read as a string.

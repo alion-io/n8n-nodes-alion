@@ -23,7 +23,7 @@ export class AlionApi implements ICredentialType {
 			typeOptions: { password: true },
 			default: '',
 			required: true,
-			description: 'A key from https://alion.io/developers/keys. Calls are paid from the credits of the account behind it.',
+			description: 'A free key from https://alion.io/developers/keys: a monthly free quota of company and job rows, then the credits of the account behind it.',
 		},
 	];
 
@@ -36,14 +36,14 @@ export class AlionApi implements ICredentialType {
 		},
 	};
 
-	// a key that the server does not know answers 401 here
+	// a key that the server does not know answers 401 here (the list of the key's own webhook subscriptions)
 	test: ICredentialTestRequest = {
 		request: {
 			baseURL: 'https://alion.io',
-			url: '/mcp',
+			url: '/api/webhook.list',
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-			body: { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+			body: {},
 		},
 	};
 }

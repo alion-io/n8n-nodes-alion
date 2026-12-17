@@ -55,14 +55,12 @@ The trigger needs the API key credential. Each item is the event's data with `ev
 
 ## Credentials
 
-Without credentials, leave **Authentication** on **None (Free Open Address)**: compact searches, lookalikes, job postings and checks are free within a daily allowance per network (300 calls a day, up to 20 rows a page).
+The node calls Alion's [REST API](https://alion.io/developers/docs) and needs a key:
 
-For full company and investor profiles and pay statistics:
+1. Create a free key at [alion.io/developers/keys](https://alion.io/developers/keys).
+2. Create an **Alion API** credential with that key.
 
-1. Create a key at [alion.io/developers/keys](https://alion.io/developers/keys).
-2. In the node set **Authentication** to **API Key** and create an **Alion API** credential with that key.
-
-Calls with a key are paid from the account's credits. Prices are at [alion.io/developers](https://alion.io/developers).
+A key carries a monthly free quota of company and job rows, and free compact reads (Simplify on, up to 10 rows) every day; beyond them calls are paid from the account's credits. Prices are at [alion.io/developers](https://alion.io/developers).
 
 ## Example workflows
 
@@ -87,7 +85,7 @@ Built with `@n8n/node-cli` 0.55 against n8n 2.x. No run-time dependencies.
 ```bash
 npm ci
 npm run build && npm run lint
-npm test                      # runs the node against alion.io without a key
+ALION_API_KEY=... npm test     # runs the node against alion.io
 node scripts/generate.mjs     # refresh the filters from https://alion.io/mcp/tools
 ```
 

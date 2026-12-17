@@ -33,8 +33,10 @@ jobs:
       - name: Run build
         run: npm run build
 
-      - name: Run the node against alion.io (no key)
+      - name: Run the node against alion.io (skipped without the ALION_API_KEY secret)
         run: npm test
+        env:
+          ALION_API_KEY: ${{ secrets.ALION_API_KEY }}
 
       - name: Generated filters match the schema snapshot
         run: node scripts/generate.mjs --offline && git diff --exit-code

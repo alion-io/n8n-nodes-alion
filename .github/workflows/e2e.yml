@@ -1,13 +1,11 @@
 name: n8n end-to-end
 
 # Installs the published node into a real n8n and runs test/e2e/workflow.json with the n8n CLI:
-# Manual Trigger -> Alion (Company: Search) -> Alion (Company: Get Similar), no key.
+# Manual Trigger -> Alion (Company: Search) -> Alion (Company: Get Similar). Since 0.3.0 the node needs a key: run it by hand
+# once an Alion API credential is set up in that n8n.
 
 on:
   workflow_dispatch:
-  workflow_run:
-    workflows: [Publish]
-    types: [completed]
 
 permissions:
   contents: read

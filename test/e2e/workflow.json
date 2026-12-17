@@ -14,9 +14,8 @@
       "parameters": {
         "resource": "company",
         "operation": "search",
-        "query": "stripe",
         "limit": 3,
-        "filters": {},
+        "filters": { "query": "stripe" },
         "sort": {}
       },
       "id": "6c0f3c8e-0000-4000-8000-000000000002",
